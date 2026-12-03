@@ -29,6 +29,25 @@ main{padding:18px 22px 40px}
 .mapwrap{max-width:1536px;margin:0 auto}
 .map{position:relative;width:100%;aspect-ratio:1536/1024;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .map img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+/* animated logo (top-right of floor plan) */
+.lfx{position:absolute;left:80.21%;top:0;width:19.79%;height:29.3%;pointer-events:none;overflow:hidden;z-index:1}
+.lfx *{position:absolute;pointer-events:none}
+.lfx .eye,.lfx .ring{left:43.1%;top:12.7%;width:22.4%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%}
+.lfx .eye{background:radial-gradient(circle,rgba(120,220,255,.75) 0%,rgba(60,170,230,.35) 35%,rgba(60,170,230,0) 70%);mix-blend-mode:screen;animation:lfxPulse 3.2s ease-in-out infinite}
+.lfx .ring{border:2px solid rgba(150,230,255,.9);animation:lfxRing 3.2s ease-out infinite}
+@keyframes lfxPulse{0%,100%{opacity:.35;transform:translate(-50%,-50%) scale(.85)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}}
+@keyframes lfxRing{0%{opacity:.9;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+.lfx .title{left:25.7%;top:45%;width:60.9%;height:53.3%;overflow:hidden;-webkit-mask:radial-gradient(ellipse at center,#000 55%,transparent 75%);mask:radial-gradient(ellipse at center,#000 55%,transparent 75%)}
+.lfx .title::before{content:"";position:absolute;top:-30%;bottom:-30%;width:16%;left:-60%;background:linear-gradient(100deg,rgba(255,240,200,0),rgba(255,244,215,.42) 50%,rgba(255,240,200,0));mix-blend-mode:screen;filter:blur(3px);transform:skewX(-18deg);animation:lfxSweep 4.5s ease-in-out infinite}
+.lfx .title::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,210,120,.28),rgba(255,210,120,0) 70%);mix-blend-mode:screen;animation:lfxWarm 4.5s ease-in-out infinite}
+@keyframes lfxSweep{0%{left:-60%}55%,100%{left:130%}}
+@keyframes lfxWarm{0%,100%{opacity:.25}30%{opacity:.9}}
+.lfx .star{aspect-ratio:1;transform:translate(-50%,-50%) scale(.2);opacity:0;animation:lfxTwinkle var(--d) ease-in-out var(--dl) infinite}
+.lfx .star svg{position:static;width:100%;height:100%;filter:drop-shadow(0 0 4px rgba(255,225,150,.9))}
+@keyframes lfxTwinkle{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0)}45%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(45deg)}60%{opacity:.8}}
+.lfx .shoot{height:2px;width:22%;top:4%;left:110%;background:linear-gradient(90deg,rgba(255,240,200,0),#fff3cf 85%,#fff);border-radius:2px;filter:drop-shadow(0 0 6px #ffd98a);transform:rotate(-24deg);opacity:0;animation:lfxShoot 7s ease-in 1.5s infinite}
+@keyframes lfxShoot{0%{left:110%;top:4%;opacity:0}3%{opacity:1}14%{left:-30%;top:42%;opacity:0}100%{left:-30%;top:42%;opacity:0}}
+@media (prefers-reduced-motion:reduce){.lfx *,.lfx .title::before,.lfx .title::after{animation:none!important}.lfx .star{opacity:.7;transform:translate(-50%,-50%)}}
 .hot{position:absolute;width:5.6%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s;background:transparent;padding:0}
 .hot:hover,.hot:focus-visible{border-color:var(--gold2);box-shadow:0 0 0 4px rgba(243,213,142,.35),0 0 18px rgba(243,213,142,.8);outline:none}
 .hot.res{background:rgba(214,51,74,.72);border-color:#fff;box-shadow:0 0 14px rgba(214,51,74,.9)}
@@ -358,6 +377,13 @@ $("#plan").src="data:image/jpeg;base64,"+$("#imgdata").textContent.trim();
 
 /* hotspots */
 const map=$("#map");
+/* animated logo: glowing eye, gold shimmer, twinkling stars, shooting star (decorative, not clickable) */
+(()=>{const STAR='<svg viewBox="0 0 24 24"><path fill="#fff6d8" d="M12 0c.8 6.4 5.6 11.2 12 12-6.4.8-11.2 5.6-12 12C11.2 17.6 6.4 12.8 0 12 6.4 11.2 11.2 6.4 12 0z"/></svg>';
+  const SPOTS=[[12,30,7,2.6,0],[88,34,6,3.1,.7],[93,58,8,2.8,1.4],[14,60,6,3.4,.3],[18,86,5,2.9,1.9],[94,84,7,3.6,1.1],[80,6,5,3,2.3],[8,8,5,2.7,.9],[72,24,4,3.3,2.7],[30,44,4,2.5,1.6]];
+  const fx=document.createElement("div");fx.className="lfx";fx.setAttribute("aria-hidden","true");
+  fx.innerHTML='<div class="eye"></div><div class="ring"></div><div class="title"></div><div class="shoot"></div>'+
+    SPOTS.map(([x,y,w,d,dl])=>`<div class="star" style="left:${x}%;top:${y}%;width:${w}%;--d:${d}s;--dl:${dl}s">${STAR}</div>`).join("");
+  map.appendChild(fx);})();
 TABLES.forEach(t=>{
   const b=document.createElement("button");
   b.className="hot"+(t.sec==="E"?" extra":"");b.type="button";b.dataset.id=t.id;
