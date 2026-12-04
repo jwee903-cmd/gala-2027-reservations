@@ -504,9 +504,9 @@ function renderRegister(){
   let rows=allBooked();
   rows.sort((a,b)=>(S.res[a.id].id||0)-(S.res[b.id].id||0));
   if(q)rows=rows.filter(t=>{const r=S.res[t.id];return ((isPend(t.id)?"none table pending":t.id)+" "+r.id+" "+[r.name,r.phone,r.email,r.room,r.dietary,r.remarks].join(" ")).toLowerCase().includes(q)});
-  let g=0,n=0,d=0,bal=0;
+  let g=0,n=0,d=0,bal=0,ad=0,k6=0,u6=0;
   const trs=rows.map(t=>{
-    const r=S.res[t.id],m=money(r);g+=m.gross;n+=m.net;d+=(+r.deposit||0);bal+=m.balance;
+    const r=S.res[t.id],m=money(r);g+=m.gross;n+=m.net;d+=(+r.deposit||0);bal+=m.balance;ad+=+r.adults||0;k6+=+r.kids612||0;u6+=+r.under6||0;
     return `<tr>
      <td>${r.id||""}</td>
      <td>${esc(r.date||"")}</td>
@@ -538,7 +538,8 @@ function renderRegister(){
    <th>Adults</th><th>Child<br>6–12</th><th>Under<br>6</th><th>Adult<br>Rate</th><th>Child<br>Rate</th><th>Gross<br>THB</th><th>Disc<br>%</th><th>Net<br>THB</th>
    <th>Deposit<br>THB</th><th>Balance<br>Due THB</th><th>Payment<br>Status</th><th>Table /<br>Zone</th><th>Dietary / Special Request</th><th>Remarks / Follow-up</th><th>Guest<br>Type</th><th>Room</th><th></th></tr>`;
   const empty=`<tr><td colspan="24" style="text-align:center;color:var(--muted);padding:22px">No bookings yet — reserve a table from the Table Plan (or use “None table” on the Reservation page) to see it listed here.</td></tr>`;
-  const tot=rows.length?`<tr class="regtot"><td colspan="12" style="text-align:right">Totals (${rows.length} booking${rows.length===1?"":"s"})</td>
+  const tot=rows.length?`<tr class="regtot"><td colspan="7" style="text-align:right">Totals (${rows.length} booking${rows.length===1?"":"s"} · ${ad+k6+u6} guests)</td>
+   <td style="text-align:center">${ad}</td><td style="text-align:center">${k6}</td><td style="text-align:center">${u6}</td><td colspan="2"></td>
    <td style="text-align:right">${fmt(g)}</td><td></td><td style="text-align:right">${fmt(n)}</td><td style="text-align:right">${fmt(d)}</td>
    <td style="text-align:right">${fmt(bal)}</td><td colspan="6"></td></tr>`:"";
   $("#regTable").innerHTML=head+(trs||empty)+tot;
