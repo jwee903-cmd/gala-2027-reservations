@@ -48,6 +48,7 @@ main{padding:18px 22px 40px}
 .lfx .shoot{height:2px;width:22%;top:4%;left:110%;background:linear-gradient(90deg,rgba(255,240,200,0),#fff3cf 85%,#fff);border-radius:2px;filter:drop-shadow(0 0 6px #ffd98a);transform:rotate(-24deg);opacity:0;animation:lfxShoot 7s ease-in 1.5s infinite}
 @keyframes lfxShoot{0%{left:110%;top:4%;opacity:0}3%{opacity:1}14%{left:-30%;top:42%;opacity:0}100%{left:-30%;top:42%;opacity:0}}
 @media (prefers-reduced-motion:reduce){.lfx *,.lfx .title::before,.lfx .title::after{animation:none!important}.lfx .star{opacity:.7;transform:translate(-50%,-50%)}}
+.pct{position:relative;display:block}.pct input{padding-right:52px}.pct::after{content:"%";position:absolute;right:30px;top:calc(50% + 2px);transform:translateY(-50%);font-weight:700;color:var(--muted);pointer-events:none}
 .hot{position:absolute;width:5.6%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s;background:transparent;padding:0}
 .hot:hover,.hot:focus-visible{border-color:var(--gold2);box-shadow:0 0 0 4px rgba(243,213,142,.35),0 0 18px rgba(243,213,142,.8);outline:none}
 .hot.res{background:rgba(214,51,74,.72);border-color:#fff;box-shadow:0 0 14px rgba(214,51,74,.9)}
@@ -266,7 +267,8 @@ document.body.insertAdjacentHTML("afterbegin",`
      <div><label>Under 6<input id="f_under6" type="number" min="0" value="0"></label></div>
      <div><label>Adult rate<input id="f_adultRate" type="number" min="0" step="0.01"></label></div>
      <div><label>Child rate (6–12)<input id="f_childRate" type="number" min="0" step="0.01"></label></div>
-     <div><label>Discount %<input id="f_discount" type="number" min="0" max="100" step="0.01" value="0"></label></div>
+     <div><label>Discount %<span class="pct"><input id="f_discount" type="number" min="0" max="100" step="0.01" value="0" list="dl_disc" inputmode="decimal"></span></label></div>
+    <datalist id="dl_disc"><option value="0"><option value="5"><option value="10"><option value="15"><option value="18"><option value="20"><option value="25"><option value="27"><option value="30"><option value="35"><option value="40"><option value="50"></datalist>
     </div>
     <div class="calcbox" id="calcBox"></div>
 
