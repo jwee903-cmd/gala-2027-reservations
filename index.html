@@ -474,6 +474,7 @@ function render(){
     pending().map(t=>{const r=S.res[t.id];return `<option value="${t.id}">None table · PENDING – ${esc(r.name)} (#${r.id})</option>`}).join("")+
     TABLES.map(t=>{const r=S.res[t.id];return `<option value="${t.id}">${t.id} · ${S.cap[t.id]} seats · ${r?(r.status==="hold"?"ON HOLD – ":"RESERVED – ")+esc(r.name):"Available"}</option>`}).join("");
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;
+  syncTableOpts();
   renderSummary(st);renderRegister();renderSetup();
 }
 function renderSummary(st){
@@ -577,8 +578,25 @@ function renderPayOpts(){$("#payOptList").innerHTML="";S.payOptions.forEach(addP
 const NONE_HINT="No table assigned yet. The booking is saved and listed in Summary and Guest Register as “Awaiting table”; it does not block any table on the table plan. When the guest confirms, open it and choose a table here.";
 const PEND_HINT="No table assigned yet. When the guest confirms, pick a table in the Table / Zone list and press the save button to assign it. Or cancel to remove this booking.";
 /* switch the Table/Zone list without discarding what has been typed (new form, or a pending booking being assigned) */
+/* Tables already reserved / on hold by another guest cannot be picked; the table of the booking being edited stays selectable */
+function syncTableOpts(){
+  $$("#f_table option").forEach(o=>{const v=o.value;o.disabled=!(v===NONE||isPend(v))&&!!S.res[v]&&v!==editKey});
+}
 function setHead(v){
-  const none=v===NONE||isPend(v),pendEdit=editKey&&isPend(editKey);
+  const none=v===NONE||isPend(v),pendEdit=editKey&&isPend(editKey),tblEdit=editKey&&!isPend(editKey);
+  if(tblEdit){
+    const cr=S.res[editKey]||{};
+    if(v===editKey){
+      $("#fTitle").textContent="Table "+editKey+" – "+(cr.status==="hold"?"On hold":"Reserved");
+      $("#fHint").textContent="Edit the details and save, or cancel the reservation to release the table. To move this guest, pick a free table in the Table / Zone list.";
+      $("#fSave").textContent="Update reservation";
+    }else{
+      $("#fTitle").textContent="Move booking from table "+editKey+" to table "+v;
+      $("#fHint").textContent=`Table ${v} is available (${S.cap[v]} seats). Press “Move & save” – table ${editKey} is released and ${v} takes this booking. Tables already reserved by other guests cannot be chosen.`;
+      $("#fSave").textContent="Move to "+v+" & save";
+    }
+    return;
+  }
   if(pendEdit){
     $("#fTitle").textContent=none?"Pending booking – no table yet":"Assign table "+v+" to this booking";
     $("#fHint").textContent=none?PEND_HINT:`Table ${v} is available (${S.cap[v]} seats). Press “Assign table & save” – it turns red on the table plan and leaves the awaiting list.`;
@@ -594,12 +612,13 @@ function fillForm(id){
   $("#f_paymentStatus").innerHTML=payOpts(r?r.paymentStatus:"");
   if(r){F.forEach(k=>$("#f_"+k).value=r[k]==null?"":r[k]);$("#f_id").value=r.id?("#"+r.id):"";
     $("#fTitle").textContent=isPend(id)?"Pending booking – no table yet":"Table "+id+" – "+(r.status==="hold"?"On hold":"Reserved");
-    $("#fHint").textContent=isPend(id)?PEND_HINT:"Edit the details and save, or cancel the reservation to release the table.";$("#fCancel").style.display="";$("#fSave").textContent="Update reservation";}
+    $("#fHint").textContent=isPend(id)?PEND_HINT:"Edit the details and save, or cancel the reservation to release the table. To move this guest, pick a free table in the Table / Zone list.";$("#fCancel").style.display="";$("#fSave").textContent="Update reservation";}
   else{F.forEach(k=>$("#f_"+k).value="");$("#f_status").value="reserved";$("#f_type").value="In-house guest";$("#f_adults").value=2;$("#f_kids612").value=0;$("#f_under6").value=0;$("#f_discount").value=0;$("#f_deposit").value=0;
     $("#f_paymentStatus").value=S.payOptions[0];$("#f_date").value=todayISO();$("#f_adultRate").value=S.lastRate.adult||"";$("#f_childRate").value=S.lastRate.child||"";
     $("#f_id").value="assigned on save";
     $("#fTitle").textContent=id===NONE?"New Reservation – None table (awaiting confirmation)":"New Reservation – Table "+id;
     $("#fHint").textContent=id===NONE?NONE_HINT:`Table ${id} is available (${S.cap[id]} seats). Saving marks it as reserved on the table plan straight away.`;$("#fCancel").style.display="none";$("#fSave").textContent=id===NONE?"Save without table":"Save reservation";}
+  syncTableOpts();
   updateCalc();
 }
 function updateCalc(){
@@ -612,6 +631,7 @@ $("#form").addEventListener("input",e=>{if(["f_adults","f_kids612","f_under6","f
 $("#f_table").addEventListener("change",e=>{
   const v=e.target.value;
   if(v===editKey){setHead(v);return}
+  if(editKey&&!isPend(editKey)&&v!==NONE&&!S.res[v]){setHead(v);return}   // moving an existing booking to a free table: keep what has been typed
   if(v!==NONE&&S.res[v]||(editKey&&!isPend(editKey))){fillForm(v);return}   // another booking, or leaving an existing table booking: load that table's own form
   setHead(v);                                                              // free table / None table: keep the details typed so far
 });
@@ -624,10 +644,11 @@ $("#form").addEventListener("submit",async e=>{
   const wasPend=!!editKey&&isPend(editKey),toNone=sel===NONE||isPend(sel);
   if(!toNone&&S.res[sel]&&sel!==editKey){$("#fErr").textContent="Table "+sel+" has just been reserved by someone else – please pick another table.";return}
   const prev=editKey?S.res[editKey]:null;r.at=prev&&prev.at||new Date().toISOString();r.id=prev&&prev.id||await newId();
-  const key=toNone?(wasPend?editKey:"NT"+r.id):sel,moveFrom=(!toNone&&wasPend)?editKey:null;
+  const key=toNone?(wasPend?editKey:"NT"+r.id):sel,moveFrom=(!toNone&&editKey&&editKey!==sel)?editKey:null;
   const go2=async()=>{if(moveFrom)delete S.res[moveFrom];S.res[key]=r;S.lastRate={adult:r.adultRate,child:r.childRate};
-    await commit(toNone?`Booking for ${r.name} saved – no table yet`:moveFrom?`Table ${key} assigned to ${r.name}`:`Table ${key} ${r.status==="hold"?"put on hold":"reserved"} for ${r.name}`);
+    await commit(toNone?`Booking for ${r.name} saved – no table yet`:moveFrom?(wasPend?`Table ${key} assigned to ${r.name}`:`${r.name} moved from table ${moveFrom} to table ${key}`):`Table ${key} ${r.status==="hold"?"put on hold":"reserved"} for ${r.name}`);
     if(toNone){$("#f_table").value=NONE;fillForm(NONE)}
+    else if(moveFrom)fillForm(key);   // the form now belongs to the new table
     nav(toNone?"summary":"floor")};
   if(!toNone&&pax(r)>+S.cap[sel])confirmBox("More guests than seats",`Table ${sel} has ${S.cap[sel]} seats but this booking has ${pax(r)} guests. Save anyway?`,"Save anyway",go2);
   else go2();
@@ -822,7 +843,6 @@ async function fbAllocId(){
 /* write only what changed; a NEW table booking may not overwrite a booking someone else just made */
 async function fbPush(force){
   const keys=Object.keys(S.res);
-  for(const k of Object.keys(fbRaw)){if(!(k in S.res)){const r=await fbFetch("/"+COL_B+"/"+encodeURIComponent(k),{method:"DELETE"});if(!r.ok&&r.status!==404)throw new Error("delete "+r.status);delete fbRaw[k]}}
   for(const k of keys){
     const raw=JSON.stringify(S.res[k]);if(!force&&fbRaw[k]===raw)continue;
     const isNew=!force&&!(k in fbRaw);
@@ -830,6 +850,8 @@ async function fbPush(force){
     if(!r.ok){if(isNew&&(r.status===409||r.status===400))throw Object.assign(new Error("conflict"),{conflict:k});throw new Error("save "+r.status)}
     fbRaw[k]=raw;
   }
+  /* deletes run AFTER the writes: when a booking is moved to another table, the new table is claimed first, so a clash leaves the old booking untouched */
+  for(const k of Object.keys(fbRaw)){if(!(k in S.res)){const r=await fbFetch("/"+COL_B+"/"+encodeURIComponent(k),{method:"DELETE"});if(!r.ok&&r.status!==404)throw new Error("delete "+r.status);delete fbRaw[k]}}
   const cr=cfgOf();
   if(force||cr!==fbCfgRaw){const r=await fbFetch("/"+COL_C+"/main",{method:"PATCH",body:JSON.stringify({fields:{json:{stringValue:cr}}})});if(!r.ok)throw new Error("save "+r.status);fbCfgRaw=cr}
   if(force){const r=await fbFetch("/"+COL_C+"/counter",{method:"PATCH",body:JSON.stringify({fields:{last:{integerValue:String(Math.max(0,(+S.nextId||1)-1))}}})});if(!r.ok)throw new Error("save "+r.status)}
